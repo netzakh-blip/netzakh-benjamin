@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>The Terms of Whiteness | Netzakh.space</title>
+  <meta name="description" content="Judah P. Benjamin, Charleston Reform, and the law of human property: conditional whiteness, Jewish belonging, slavery, secession, and Reconstruction.">
+  <meta name="theme-color" content="#060605">
+  <link rel="canonical" href="https://netzakh.space/benjamin/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Netzakh Religious Services">
+  <meta property="og:title" content="The Terms of Whiteness | Netzakh.space">
+  <meta property="og:description" content="Judah P. Benjamin, Charleston Reform, and the law of human property — multilingual edition in English, Hebrew, and French.">
+  <meta property="og:url" content="https://netzakh.space/benjamin/">
+  <meta property="og:image" content="https://netzakh.space/assets/hero.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "The Terms of Whiteness: Judah P. Benjamin, Charleston Reform, and the Law of Human Property",
+    "alternativeHeadline": "A Portion of the People / תנאי הלבנוּת / Les conditions de la blanchité",
+    "description": "Judah P. Benjamin, Charleston Reform, and the law of human property: conditional whiteness, Jewish belonging, slavery, secession, and Reconstruction.",
+    "inLanguage": ["en", "he", "fr"],
+    "author": {
+      "@type": "Person",
+      "name": "R. Ouriel Baruch Nessah, MA",
+      "alternateName": "Blake Winn"
+    },
+    "publisher": {
+      "@type": "Organization",
+      "name": "Netzakh Religious Services",
+      "url": "https://netzakh.space/"
+    },
+    "image": "https://netzakh.space/assets/hero.jpg",
+    "mainEntityOfPage": {
+      "@type": "WebPage",
+      "@id": "https://netzakh.space/benjamin/"
+    }
+  }
+  </script>
+  <style id="benjamin-loading-style">
+    html, body {
+      margin: 0;
+      max-width: 100%;
+      overflow-x: clip;
+      background: #060605;
+      color: #d6cec0;
+      font-family: Georgia, 'Times New Roman', serif;
+    }
+    .load-nav {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px 18px;
+      padding: 12px 18px;
+      background: #11100e;
+      border-bottom: 1px solid rgba(169, 139, 84, 0.35);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.74rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .load-nav a { color: #cdb079; text-decoration: none; }
+    .load-nav-links { display: flex; flex-wrap: wrap; gap: 14px; }
+    #loading {
+      min-height: calc(100vh - 50px);
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 2rem;
+    }
+    #loading b { color: #a98b54; letter-spacing: 0.14em; }
+  </style>
+</head>
+<body>
+  <nav class="load-nav" aria-label="Site navigation">
+    <a href="../">NETZAKH.SPACE</a>
+    <div class="load-nav-links">
+      <a href="../">Home</a>
+      <a href="../dispatches/">Dispatches</a>
+      <a href="../audio/">Audio</a>
+      <a href="../fr/">FR</a>
+    </div>
+  </nav>
+  <div id="loading">
+    <div><b>NETZAKH.SPACE</b><br><br>Loading <i>The Terms of Whiteness</i>…</div>
+  </div>
+  <script>
+    (async () => {
+      function langFromHash() {
+        const h = (window.location.hash || '').toLowerCase();
+        if (h === '#fr' || h.startsWith('#fr-')) return 'fr';
+        if (h === '#he' || h.startsWith('#he-')) return 'he';
+        if (h === '#en') return 'en';
+        return null;
+      }
+
+      window.__mountBenjamin = function (doc) {
+        const loadingStyle = document.getElementById('benjamin-loading-style');
+        if (loadingStyle) loadingStyle.remove();
+
+        // Adopt stylesheet blocks from parsed document without wiping canonical/OG/JSON-LD in <head>
+        doc.head.querySelectorAll('style').forEach((styleEl) => {
+          const adopted = document.createElement('style');
+          adopted.textContent = styleEl.textContent;
+          document.head.appendChild(adopted);
+        });
+
+        const patchStyle = document.createElement('style');
+        patchStyle.textContent = `
+          html, body { max-width: 100%; overflow-x: clip; }
+          .sitebar { flex-wrap: wrap; gap: 0.45rem 0.9rem; border-bottom-color: #a98b54; background: rgba(6, 6, 5, 0.95); }
+          .sitebar-nav { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.65rem; font-size: 0.68rem; letter-spacing: 0.08em; }
+          .sitebar-nav a { color: #d6cec0; text-decoration: none; border-bottom: 1px solid rgba(169, 139, 84, 0.35); padding-bottom: 1px; }
+          .sitebar-nav a:hover { color: #cdb079; border-bottom-color: #cdb079; }
+          @media (max-width: 600px) {
+            .sitebar { padding: 0.55rem 0.75rem; }
+            .sitebar-nav { gap: 0.45rem; font-size: 0.62rem; }
+          }
+        `;
+        document.head.appendChild(patchStyle);
+
+        // Inject relative navigation links into .sitebar
+        const sitebar = doc.querySelector('.sitebar');
+        if (sitebar) {
+          const nav = doc.createElement('nav');
+          nav.className = 'sitebar-nav';
+          nav.setAttribute('aria-label', 'Site sections');
+          nav.innerHTML = '<a href="../">Home</a><a href="../dispatches/">Dispatches</a><a href="../audio/">Audio</a>';
+          const mark = sitebar.querySelector('.mark');
+          if (mark) {
+            mark.after(nav);
+          } else {
+            sitebar.prepend(nav);
+          }
+        }
+
+        // Replace body content cleanly while preserving <head> metadata
+        const bodyScripts = [];
+        const fragment = document.createDocumentFragment();
+        [...doc.body.childNodes].forEach((node) => {
+          if (node.nodeType === 1 && node.tagName === 'SCRIPT') {
+            bodyScripts.push(node.textContent);
+          } else {
+            fragment.appendChild(document.importNode(node, true));
+          }
+        });
+
+        document.body.innerHTML = '';
+        document.body.appendChild(fragment);
+
+        // Execute runtime script
+        bodyScripts.forEach((code) => {
+          const s = document.createElement('script');
+          s.textContent = code;
+          document.body.appendChild(s);
+        });
+
+        // Honor URL hash (#fr / #he / #en and section hashes) on load and hashchange
+        function syncHashLang() {
+          const target = langFromHash();
+          if (target) {
+            const btn = document.querySelector('.lang-switch button[data-lang="' + target + '"]');
+            if (btn && btn.getAttribute('aria-pressed') !== 'true') {
+              btn.click();
+            }
+          }
+          const h = window.location.hash;
+          if (h && h.length > 4) {
+            const el = document.getElementById(h.slice(1));
+            if (el) el.scrollIntoView();
+          }
+        }
+
+        syncHashLang();
+        window.addEventListener('hashchange', syncHashLang);
+      };
+
+      try {
+        const V = '20260823h';
+        const parts = await Promise.all([0, 1, 2, 3].map(async (i) => {
+          const p = `../app/part-${String(i).padStart(2, '0')}.txt?v=${V}`;
+          const r = await fetch(p, { cache: 'reload' });
+          if (!r.ok) throw Error(p + ' ' + r.status);
+          return r.text();
+        }));
+
+        let scriptSource = parts.join('')
+          .replaceAll('web/part-', '../web/part-')
+          .replaceAll('fr/part-', '../fr/part-')
+          .replace(new RegExp('/netzakh-' + 'benjamin/assets/', 'g'), '../assets/')
+          .replace(
+            "document.open();document.write('<!doctype html>'+doc.documentElement.outerHTML);document.close();",
+            'window.__mountBenjamin(doc);'
+          );
+
+        const runner = document.createElement('script');
+        runner.textContent = scriptSource;
+        document.body.appendChild(runner);
+      } catch (e) {
+        document.getElementById('loading').innerHTML =
+          '<div><b>NETZAKH.SPACE</b><br><br>The edition could not load.<br><small>' +
+          String(e).replace(/</g, '&lt;') + '</small></div>';
+      }
+    })();
+  </script>
+</body>
+</html>
