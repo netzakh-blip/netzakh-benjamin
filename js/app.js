@@ -1,6 +1,80 @@
 import { createWebGLStage } from './webgl-stage.js';
 import { createScrollEngine } from './scroll-engine.js';
 
+class SanctuaryAudio {
+  constructor() {
+    this.ctx = null;
+    this.master = null;
+    this.filter = null;
+    this.isPlaying = false;
+  }
+
+  init() {
+    if (this.ctx) return;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    this.ctx = new AudioCtx();
+    this.master = this.ctx.createGain();
+    this.master.gain.value = 0.0001;
+
+    this.filter = this.ctx.createBiquadFilter();
+    this.filter.type = 'lowpass';
+    this.filter.frequency.value = 340;
+    this.filter.Q.value = 1.4;
+
+    const delay = this.ctx.createDelay(1.0);
+    delay.delayTime.value = 0.42;
+    const fb = this.ctx.createGain();
+    fb.gain.value = 0.32;
+    delay.connect(fb);
+    fb.connect(delay);
+
+    this.filter.connect(this.master);
+    this.filter.connect(delay);
+    delay.connect(this.master);
+    this.master.connect(this.ctx.destination);
+
+    // Warm detuned harmonics (D2, A2, D3)
+    const baseHz = 73.42;
+    const ratios = [1.0, 1.498, 2.004, 2.996];
+    const gains = [0.42, 0.28, 0.16, 0.09];
+    ratios.forEach((ratio, idx) => {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = idx % 2 === 0 ? 'triangle' : 'sine';
+      osc.frequency.value = baseHz * ratio;
+      g.gain.value = gains[idx];
+      osc.connect(g);
+      g.connect(this.filter);
+      osc.start();
+    });
+  }
+
+  toggle() {
+    this.init();
+    if (!this.ctx || !this.master) return false;
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+    const now = this.ctx.currentTime;
+    this.master.gain.cancelScheduledValues(now);
+    this.master.gain.setValueAtTime(Math.max(this.master.gain.value, 0.0001), now);
+
+    if (!this.isPlaying) {
+      this.master.gain.exponentialRampToValueAtTime(0.08, now + 1.2);
+      this.isPlaying = true;
+    } else {
+      this.master.gain.exponentialRampToValueAtTime(0.0001, now + 0.8);
+      this.isPlaying = false;
+    }
+    return this.isPlaying;
+  }
+
+  modulateByDepth(progress, velocity) {
+    if (!this.isPlaying || !this.filter || !this.ctx) return;
+    const targetFreq = 260 + progress * 240 + Math.min(Math.abs(velocity) * 2.5, 220);
+    this.filter.frequency.setTargetAtTime(targetFreq, this.ctx.currentTime, 0.18);
+  }
+}
+
 const ROMAN_NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
 const DEFAULT_CHAPTER_TITLES = [
   'Practice & Sanctuary',
@@ -36,6 +110,17 @@ function initApp() {
   let webglStage = null;
   let scrollEngine = null;
   let currentChapterIndex = 0;
+  const sanctuaryAudio = new SanctuaryAudio();
+  const soundToggle = document.getElementById('sound-toggle');
+
+  if (soundToggle) {
+    soundToggle.addEventListener('click', () => {
+      const playing = sanctuaryAudio.toggle();
+      soundToggle.setAttribute('aria-pressed', String(playing));
+      soundToggle.classList.toggle('is-active', playing);
+      soundToggle.textContent = playing ? 'Sound · On' : 'Sound · Off';
+    });
+  }
 
   function setRendererMode(mode) {
     rendererMode = mode;
@@ -287,6 +372,7 @@ function initApp() {
       if (webglStage && !reducedMotion) {
         webglStage.render(progress, pointerX, pointerY, time, velocity);
       }
+      sanctuaryAudio.modulateByDepth(progress, velocity);
     }
   });
 

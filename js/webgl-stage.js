@@ -230,6 +230,54 @@ const EMBLEM_VERTEX_SHADER = /* glsl */ `
   }
 `;
 
+const VOLUMETRIC_RAY_VERTEX_SHADER = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const VOLUMETRIC_RAY_FRAGMENT_SHADER = /* glsl */ `
+  uniform float uTime;
+  uniform vec3 uColor;
+  uniform float uOpacity;
+  varying vec2 vUv;
+
+  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
+
+  float noise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = hash(i);
+    float b = hash(i + vec2(1.0, 0.0));
+    float c = hash(i + vec2(0.0, 1.0));
+    float d = hash(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+  }
+
+  float fbm(vec2 p) {
+    float v = 0.0;
+    float a = 0.5;
+    for (int i = 0; i < 4; i++) {
+      v += a * noise(p);
+      p *= 2.04;
+      a *= 0.5;
+    }
+    return v;
+  }
+
+  void main() {
+    float beam = smoothstep(0.0, 0.45, vUv.x) * smoothstep(1.0, 0.55, vUv.x);
+    float verticalFade = smoothstep(0.0, 0.25, vUv.y) * smoothstep(1.0, 0.18, vUv.y);
+    float wisps = fbm(vec2(vUv.x * 3.8 + uTime * 0.04, vUv.y * 2.4 - uTime * 0.07));
+    float alpha = beam * verticalFade * (0.45 + 0.55 * wisps) * uOpacity;
+    if (alpha <= 0.001) discard;
+    gl_FragColor = vec4(uColor, alpha);
+  }
+`;
+
 const EMBLEM_FRAGMENT_SHADER = /* glsl */ `
   uniform sampler2D uMap;
   uniform float uOpacity;
@@ -709,14 +757,45 @@ export function createWebGLStage(canvas, options = {}) {
   disposableMaterials.push(moteMat);
   disposableTextures.push(moteTexture);
 
+  // Volumetric moonlight / sanctuary mist shafts along the Z-corridor
+  const volumetricShafts = [];
+  const shaftZPositions = [-14.0, -44.0, -74.0, -104.0];
+  const shaftGeo = new THREE.PlaneGeometry(14.0, 12.0);
+  disposableGeometries.push(shaftGeo);
+
+  shaftZPositions.forEach((sz, idx) => {
+    const shaftMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uColor: { value: new THREE.Color(idx % 2 === 0 ? BRASS_COLOR : 0x6f847c) },
+        uOpacity: { value: 0.0 }
+      },
+      vertexShader: VOLUMETRIC_RAY_VERTEX_SHADER,
+      fragmentShader: VOLUMETRIC_RAY_FRAGMENT_SHADER,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    });
+    const shaftMesh = new THREE.Mesh(shaftGeo, shaftMat);
+    shaftMesh.position.set(idx % 2 === 0 ? -1.4 : 1.4, 0.8, sz);
+    shaftMesh.rotation.z = idx % 2 === 0 ? -0.22 : 0.22;
+    scene.add(shaftMesh);
+    disposableMaterials.push(shaftMat);
+    volumetricShafts.push({ mesh: shaftMesh, mat: shaftMat, z: sz, idx });
+  });
+
   let disposed = false;
   let contextLost = false;
   let currentCameraZ = 3.5;
+  let baseFov = 46;
+  let currentFov = 46;
 
   function applyResponsiveLayout() {
     isNarrow = width <= 768 || aspect < 1.0;
     const portraitMode = aspect < 1.0;
-    camera.fov = isNarrow ? 54 : 46;
+    baseFov = isNarrow ? 54 : 46;
+    currentFov = baseFov;
+    camera.fov = baseFov;
     camera.aspect = aspect;
     camera.updateProjectionMatrix();
 
@@ -798,6 +877,16 @@ export function createWebGLStage(canvas, options = {}) {
       camera.position.y * 0.25 - vel * 0.18,
       camZ - 12.0
     );
+    if (!isNarrow) {
+      camera.rotation.z += -px * 0.014;
+    }
+
+    const targetFov = baseFov + Math.min(Math.abs(vel) * 0.75, 2.2);
+    if (Math.abs(targetFov - currentFov) > 0.03) {
+      currentFov += (targetFov - currentFov) * 0.12;
+      camera.fov = currentFov;
+      camera.updateProjectionMatrix();
+    }
 
     const portraitMode = aspect < 1.0;
     const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
@@ -887,6 +976,14 @@ export function createWebGLStage(canvas, options = {}) {
       moteLivePositions[idx + 1] = by + Math.cos(elapsed * 0.28 + i * 0.5) * 0.16;
     }
     motePosAttr.needsUpdate = true;
+
+    for (const shaft of volumetricShafts) {
+      const dist = camZ - shaft.z;
+      const nearFade = smoothstep(1.5, 6.5, dist);
+      const farFade = 1.0 - smoothstep(18.0, 34.0, dist);
+      shaft.mat.uniforms.uTime.value = elapsed + shaft.idx * 7.3;
+      shaft.mat.uniforms.uOpacity.value = clamp(nearFade * farFade, 0, 1) * (isNarrow ? 0.065 : 0.11);
+    }
 
     renderer.render(scene, camera);
   }
